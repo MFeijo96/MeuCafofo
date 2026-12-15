@@ -5,11 +5,11 @@ Versão mobile do [Carmelo](https://github.com/MFeijo96/Carmelo) (Home Financial
 ## 1. O que o Carmelo faz (base do MVP)
 
 - Despesas: data, descrição (1–120), valor em BRL (centavos inteiros, máx. R$ 999.999,99), forma de pagamento (`dinheiro`, `debito`, `credito`), recorrência (independente do pagamento), categoria ou "Automática".
-- Importação de CSV com relatório de linhas rejeitadas.
-- Classificação: regras determinísticas → histórico de correções da casa → (opcional) LLM. Confiança, motivo e flag de revisão.
-- Categorias editáveis (criar, renomear, mesclar); taxonomia brasileira (Moradia, Alimentação > Mercado/Restaurantes, Transporte, Saúde, Educação, Contas da casa, Lazer > Assinaturas/Entretenimento, Dívidas, Pets, Cuidados pessoais, Outros).
+- Importação de CSV: coluna `categoria` vazia segue para classificação; valor preenchido deve casar (sem acento/caixa) com exatamente uma categoria ativa, senão a linha é rejeitada (campo, valor e código); recorrência `sim`/`nao`; linhas inválidas não bloqueiam as válidas.
+- Classificação: regras/palavras-chave → histórico de correções da casa → frequências globais → (opcional) LLM só em ambiguidade. Confiança 0,0–1,0; abaixo de 0,70 vai para revisão. Dados originais ficam separados dos derivados (classificações/insights).
+- Categorias editáveis (criar, renomear, mesclar); taxonomia **plana** (SAD AD-08, sem pai/filho): Moradia, Alimentação, Transporte, Saúde, Educação, Contas da casa, Lazer, Dívidas, Pets, Cuidados pessoais, Entretenimento, Mercado, Restaurantes, Assinaturas e Outros (último e categoria de fallback). Nomes únicos; todas atribuíveis.
 - Dashboard mensal: total, por categoria, por pagamento, recorrentes, variação mês a mês.
-- Insights educativos em pt-BR, sem aconselhamento, com despesas de origem.
+- Insights educativos em pt-BR, sem aconselhamento (investimento, imposto, crédito, "você pode pagar"), sempre com categoria/período/despesa de origem (EC-004: 100%); fallback determinístico.
 - Exportar (CSV/JSON) e apagar dados; avaliação de acurácia (≥ 70% no dataset dourado).
 - Fora do escopo: login, Open Finance, convites/papéis.
 
@@ -21,7 +21,7 @@ Versão mobile do [Carmelo](https://github.com/MFeijo96/Carmelo) (Home Financial
 | Dados | Offline-first, SQLite local (`expo-sqlite`); sem backend no MVP |
 | Domínio | Módulos TypeScript puros e testados (normalização, classificação, agregação, avaliação), portados do backend Python |
 | Dinheiro | Inteiros em centavos; parser de `1.234,56` |
-| Insights | Gerados localmente por templates determinísticos (sem LLM); provedor LLM opcional pós-MVP |
+| Insights | Templates determinísticos locais (equivale ao fallback do SAD); LLM opcional pós-MVP, só com projeção anonimizada, sem descrição/estabelecimento originais (AD-07) |
 | Import/Export | `expo-document-picker` + `expo-file-system` + `expo-sharing` |
 | Testes | Jest + jest-expo + React Native Testing Library |
 | CI | GitHub Actions: typecheck, lint, testes |
@@ -52,6 +52,8 @@ tests/               unitários do domínio e de componentes
 data/                dataset dourado e CSV de exemplo
 ```
 
+Modelo preparado para o futuro: `household_id`, timestamps e versão de esquema em todo registro; usuários e papéis (admin/member/viewer) só pós-MVP.
+
 Regras: domínio sem dependência de React/Expo; repositórios atrás de interfaces (permite sincronização futura); toda aritmética em centavos.
 
 ## 5. Fases
@@ -76,5 +78,6 @@ Regras: domínio sem dependência de React/Expo; repositórios atrás de interfa
 ## 7. Riscos
 
 - Classificação sem LLM pode ter menor cobertura → mitigar com regras por palavra-chave e aprendizado local.
+- Dados reais no aparelho: o Carmelo é local/demo com dados sintéticos (SAD AD-06); manter aviso visível e exportar/apagar desde o início.
 - Variedade de CSVs → modelo oficial + mapeamento claro de erros.
 - Perda de dados ao desinstalar → exportação fácil; sincronização na pós-MVP.
