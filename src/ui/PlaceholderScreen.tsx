@@ -11,9 +11,6 @@ export function PlaceholderScreen({ title, description }: Props) {
         {title}
       </Text>
       <Text style={styles.description}>{description}</Text>
-      <Text style={styles.notice}>
-        Use apenas dados fictícios: o MeuCafofo é uma versão de demonstração.
-      </Text>
     </View>
   );
 }
@@ -27,5 +24,4 @@ const styles = StyleSheet.create({
   },
   title: { fontSize: 24, fontWeight: "700", color: colors.text },
   description: { fontSize: 16, color: colors.text },
-  notice: { fontSize: 13, color: colors.muted },
 });

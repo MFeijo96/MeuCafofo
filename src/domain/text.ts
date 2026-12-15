@@ -41,10 +41,26 @@ export function formatMonth(month: string): string {
   return `${MONTH_NAMES[number - 1]} de ${year}`;
 }
 
+// Título com a primeira letra maiúscula, mantendo "de" em minúsculas.
+export function formatMonthTitle(month: string): string {
+  const label = formatMonth(month);
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
 // Data local (não UTC) em AAAA-MM-DD.
 export function todayIso(now = new Date()): string {
   const pad = (value: number) => String(value).padStart(2, "0");
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+export function isoToBr(iso: string): string {
+  return iso.split("-").reverse().join("/");
+}
+
+// Converte dd/mm/aaaa em AAAA-MM-DD; entradas fora do formato seguem inalteradas para a validação rejeitar.
+export function brToIso(value: string): string {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value.trim());
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : value;
 }
 
 export function previousMonth(month: string): string {

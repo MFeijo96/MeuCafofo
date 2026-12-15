@@ -30,11 +30,10 @@ async function setup() {
 }
 
 describe("tela Resumo", () => {
-  it("mostra o estado vazio e o aviso de dados fictícios", async () => {
+  it("mostra o estado vazio", async () => {
     await renderWith(await setup());
 
     expect(await screen.findByText(/Sem despesas neste mês/)).toBeTruthy();
-    expect(screen.getByText(/dados fictícios/)).toBeTruthy();
   });
 
   it("mostra total, categorias e insights do mês atual", async () => {

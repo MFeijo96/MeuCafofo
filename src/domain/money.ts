@@ -14,6 +14,16 @@ export function parseBrl(input: string): number | null {
   return cents > 0 && cents <= MAX_AMOUNT_CENTS ? cents : null;
 }
 
+// Máscara de digitação: os dígitos entram da direita para a esquerda ("123456" -> "1.234,56").
+export function maskBrl(input: string): string {
+  const digits = input.replace(/\D/g, "").replace(/^0+/, "");
+  if (!digits) {
+    return "";
+  }
+  const cents = Math.min(Number(digits), MAX_AMOUNT_CENTS);
+  return formatBrl(cents).replace("R$ ", "");
+}
+
 export function formatBrl(cents: number): string {
   const sign = cents < 0 ? "-" : "";
   const abs = Math.abs(cents);

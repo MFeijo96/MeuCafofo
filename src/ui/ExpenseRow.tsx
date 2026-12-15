@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { formatBrl } from "../domain/money";
 import { PAYMENT_LABELS, type Expense } from "../domain/models";
+import { isoToBr } from "../domain/text";
 import { colors, spacing } from "./theme";
 
 type Props = {
@@ -10,7 +11,7 @@ type Props = {
   onPress?: () => void;
 };
 
-const formatDate = (iso: string) => iso.split("-").reverse().join("/");
+const formatDate = isoToBr;
 
 export function ExpenseRow({ expense, categoryLabel, onPress }: Props) {
   const details = [

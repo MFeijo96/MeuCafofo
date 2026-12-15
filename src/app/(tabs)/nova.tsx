@@ -1,17 +1,20 @@
+import DateTimePicker from "@react-native-community/datetimepicker";
 import { useFocusEffect } from "expo-router";
 import { useCallback, useState, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 
 import { useRepositories } from "../../data/DatabaseProvider";
+import { maskBrl } from "../../domain/money";
 import { PAYMENT_LABELS, PAYMENT_METHODS, type Category } from "../../domain/models";
-import { todayIso } from "../../domain/text";
+import { brToIso, isoToBr, todayIso } from "../../domain/text";
 import type { FieldErrors } from "../../domain/validation";
 import { createExpense } from "../../services/expenses";
 import { CategoryChips, Chip } from "../../ui/CategoryPicker";
+import { Snackbar, showToast, usesNativeToast } from "../../ui/Snackbar";
 import { colors, spacing } from "../../ui/theme";
 
 const initial = () => ({
-  date: todayIso(),
+  date: isoToBr(todayIso()),
   description: "",
   amount: "",
   paymentMethod: "debito" as string,
@@ -21,13 +24,31 @@ const initial = () => ({
 
 type Form = ReturnType<typeof initial>;
 
+function pickerValue(brDate: string): Date {
+  const [year, month, day] = brToIso(brDate).split("-").map(Number);
+  const date = new Date(year, month - 1, day);
+  return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+
 export default function Nova() {
   const repos = useRepositories();
   const [form, setForm] = useState(initial);
   const [categories, setCategories] = useState<Category[]>([]);
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [feedback, setFeedback] = useState<{ text: string; isError: boolean } | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [snackbar, setSnackbar] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
+
+  const dismissSnackbar = useCallback(() => setSnackbar(null), []);
+
+  function notifySuccess(message: string) {
+    if (usesNativeToast()) {
+      showToast(message);
+    } else {
+      setSnackbar(message);
+    }
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -44,42 +65,53 @@ export default function Nova() {
     }
     setSaving(true);
     try {
-      const result = await createExpense(repos, form);
+      const result = await createExpense(repos, { ...form, date: brToIso(form.date) });
       if (!result.ok) {
         setErrors(result.errors);
-        setFeedback(null);
+        setSaveError(null);
         return;
       }
       setErrors({});
       const label = categories.find((category) => category.id === result.expense.categoryId)?.label ?? "Outros";
-      setFeedback({
-        text: result.decision.reviewRequired
+      setSaveError(null);
+      notifySuccess(
+        result.decision.reviewRequired
           ? `Despesa salva em ${label}. Revise a categoria na aba Revisar.`
           : `Despesa salva em ${label}.`,
-        isError: false,
-      });
+      );
       // Mantém data, categoria, pagamento e recorrência para lançamentos em sequência.
       setForm((current) => ({ ...current, description: "", amount: "" }));
     } catch {
-      setFeedback({ text: "Não foi possível salvar a despesa. Tente novamente.", isError: true });
+      setSaveError("Não foi possível salvar a despesa. Tente novamente.");
     } finally {
       setSaving(false);
     }
   }
 
   return (
+    <View style={styles.screen}>
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.notice}>Use apenas dados fictícios: o MeuCafofo é uma versão de demonstração.</Text>
-
-      <Field label="Data (AAAA-MM-DD)" error={errors.date}>
-        <TextInput
+      <Field label="Data" error={errors.date}>
+        <Pressable
           style={styles.input}
-          value={form.date}
-          onChangeText={(value) => set("date", value)}
-          placeholder="2025-03-10"
-          keyboardType="numbers-and-punctuation"
+          onPress={() => setPickerOpen(true)}
+          accessibilityRole="button"
           accessibilityLabel="Data"
-        />
+        >
+          <Text style={styles.dateText}>{form.date}</Text>
+        </Pressable>
+        {pickerOpen ? (
+          <DateTimePicker
+            value={pickerValue(form.date)}
+            mode="date"
+            display={Platform.OS === "ios" ? "inline" : "default"}
+            onValueChange={(_event, selected) => {
+              set("date", isoToBr(todayIso(selected)));
+              setPickerOpen(false);
+            }}
+            onDismiss={() => setPickerOpen(false)}
+          />
+        ) : null}
       </Field>
 
       <Field label="Descrição" error={errors.description}>
@@ -96,9 +128,9 @@ export default function Nova() {
         <TextInput
           style={styles.input}
           value={form.amount}
-          onChangeText={(value) => set("amount", value)}
-          placeholder="1.234,56"
-          keyboardType="decimal-pad"
+          onChangeText={(value) => set("amount", maskBrl(value))}
+          placeholder="0,00"
+          keyboardType="number-pad"
           accessibilityLabel="Valor"
         />
       </Field>
@@ -130,13 +162,26 @@ export default function Nova() {
         <Switch value={form.recurring} onValueChange={(value) => set("recurring", value)} accessibilityLabel="Recorrente" />
       </View>
 
-      {feedback ? (
-        <Text accessibilityLiveRegion="polite" style={feedback.isError ? styles.error : styles.success}>
-          {feedback.text}
+      {saveError ? (
+        <Text accessibilityLiveRegion="polite" style={styles.error}>
+          {saveError}
         </Text>
       ) : null}
 
-      <View style={styles.row}>
+      <View style={styles.actions}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Redefinir"
+          disabled={saving}
+          onPress={() => {
+            setForm(initial());
+            setErrors({});
+            setSaveError(null);
+          }}
+          style={styles.secondary}
+        >
+          <Text style={styles.secondaryText}>Redefinir</Text>
+        </Pressable>
         <Pressable
           accessibilityRole="button"
           disabled={saving}
@@ -145,21 +190,10 @@ export default function Nova() {
         >
           <Text style={styles.primaryText}>{saving ? "Salvando..." : "Salvar"}</Text>
         </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Redefinir"
-          disabled={saving}
-          onPress={() => {
-            setForm(initial());
-            setErrors({});
-            setFeedback(null);
-          }}
-          style={styles.secondary}
-        >
-          <Text style={styles.secondaryText}>Redefinir</Text>
-        </Pressable>
       </View>
     </ScrollView>
+    <Snackbar message={snackbar} onDismiss={dismissSnackbar} />
+    </View>
   );
 }
 
@@ -188,9 +222,10 @@ const styles = StyleSheet.create({
     color: colors.text,
   },
   row: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
+  dateText: { color: colors.text },
+  actions: { flexDirection: "row", justifyContent: "flex-end", gap: spacing.sm },
   switchRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   error: { color: "#B00020" },
-  success: { color: "#2E7D32" },
   primary: { backgroundColor: colors.primary, borderRadius: 8, paddingVertical: 12, paddingHorizontal: 24 },
   primaryText: { color: colors.surface, fontWeight: "700" },
   disabled: { opacity: 0.6 },

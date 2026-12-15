@@ -1,4 +1,4 @@
-import { formatBrl, parseBrl } from "../../src/domain/money";
+import { formatBrl, maskBrl, parseBrl } from "../../src/domain/money";
 import { isValidIsoDate, normalizeText, previousMonth } from "../../src/domain/text";
 import { validateExpenseInput } from "../../src/domain/validation";
 
@@ -23,6 +23,17 @@ describe("dinheiro", () => {
   it("formata centavos em BRL", () => {
     expect(formatBrl(123456)).toBe("R$ 1.234,56");
     expect(formatBrl(5)).toBe("R$ 0,05");
+  });
+
+  it.each([
+    ["", ""],
+    ["abc", ""],
+    ["5", "0,05"],
+    ["123456", "1.234,56"],
+    ["1.234,567", "12.345,67"],
+    ["99999999999", "999.999,99"],
+  ])("aplica máscara em %j", (input, masked) => {
+    expect(maskBrl(input)).toBe(masked);
   });
 });
 

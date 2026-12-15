@@ -89,7 +89,8 @@ export default function Mais() {
         categories={active}
         selectedId={selected?.id ?? null}
         onSelect={(id) => {
-          const category = active.find((item) => item.id === id) ?? null;
+          const category =
+            id === selected?.id ? null : (active.find((item) => item.id === id) ?? null);
           setSelected(category);
           setRenameLabel(category?.label ?? "");
         }}
@@ -165,7 +166,7 @@ export default function Mais() {
           {message}
         </Text>
       ) : null}
-      <Text style={styles.notice}>Os dados ficam somente neste aparelho. Use apenas dados fictícios.</Text>
+      <Text style={styles.notice}>Os dados ficam somente neste aparelho.</Text>
     </ScrollView>
   );
 }

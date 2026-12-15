@@ -16,7 +16,7 @@ npm run lint
 npm test
 ```
 
-Telas ficam em `src/app/` (Expo Router); componentes em `src/ui/`. Use apenas dados fictícios.
+Telas ficam em `src/app/` (Expo Router); componentes em `src/ui/`.
 
 ## Build (EAS)
 

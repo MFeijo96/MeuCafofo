@@ -4,7 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from "react-native";
 
 import { useRepositories } from "../data/DatabaseProvider";
 import type { Category, Expense } from "../domain/models";
-import { formatMonth, nextMonth, previousMonth, todayIso, monthOf } from "../domain/text";
+import { formatMonthTitle, nextMonth, previousMonth, todayIso, monthOf } from "../domain/text";
 import { CategoryModal } from "./CategoryPicker";
 import { ExpenseRow } from "./ExpenseRow";
 import { colors, spacing } from "./theme";
@@ -67,7 +67,7 @@ export function ExpenseList({ pendingOnly = false, emptyText }: Props) {
             <Text style={styles.arrow}>‹</Text>
           </Pressable>
           <Text accessibilityRole="header" style={styles.month}>
-            {formatMonth(month)}
+            {formatMonthTitle(month)}
           </Text>
           <Pressable accessibilityRole="button" accessibilityLabel="Próximo mês" onPress={() => setMonth(nextMonth(month))}>
             <Text style={styles.arrow}>›</Text>
@@ -108,7 +108,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   arrow: { fontSize: 28, color: colors.primary, paddingHorizontal: spacing.md },
-  month: { fontSize: 18, fontWeight: "600", color: colors.text, textTransform: "capitalize" },
+  month: { fontSize: 18, fontWeight: "600", color: colors.text },
   error: { color: "#B00020", padding: spacing.md },
   empty: { padding: spacing.lg, color: colors.muted, textAlign: "center" },
 });

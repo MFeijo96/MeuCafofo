@@ -39,7 +39,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#FAF6F0"
         }
-      ]
+      ],
+      "expo-font",
+      "@react-native-community/datetimepicker"
     ],
     "extra": {
       "router": {

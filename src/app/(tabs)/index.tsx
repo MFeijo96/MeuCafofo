@@ -7,7 +7,7 @@ import { monthlyDashboard, type MonthlyDashboard } from "../../domain/aggregatio
 import { generateInsights, type Insight } from "../../domain/insights";
 import { formatBrl } from "../../domain/money";
 import { PAYMENT_LABELS } from "../../domain/models";
-import { formatMonth, monthOf, nextMonth, previousMonth, todayIso } from "../../domain/text";
+import { formatMonthTitle, monthOf, nextMonth, previousMonth, todayIso } from "../../domain/text";
 import { colors, spacing } from "../../ui/theme";
 
 type State = { dashboard: MonthlyDashboard; insights: Insight[] };
@@ -58,7 +58,7 @@ export default function Resumo() {
           <Text style={styles.arrow}>‹</Text>
         </Pressable>
         <Text accessibilityRole="header" style={styles.month}>
-          {formatMonth(month)}
+          {formatMonthTitle(month)}
         </Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Próximo mês" onPress={() => setMonth(nextMonth(month))}>
           <Text style={styles.arrow}>›</Text>
@@ -124,7 +124,7 @@ export default function Resumo() {
       ) : null}
 
       <Text style={styles.notice}>
-        Conteúdo educativo, sem aconselhamento financeiro. Use apenas dados fictícios.
+        Conteúdo educativo, sem aconselhamento financeiro.
       </Text>
     </ScrollView>
   );
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   content: { padding: spacing.lg, gap: spacing.md },
   monthBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   arrow: { fontSize: 28, color: colors.primary, paddingHorizontal: spacing.md },
-  month: { fontSize: 18, fontWeight: "600", color: colors.text, textTransform: "capitalize" },
+  month: { fontSize: 18, fontWeight: "600", color: colors.text },
   card: { backgroundColor: colors.surface, borderRadius: 12, padding: spacing.md, gap: 4 },
   cardLabel: { fontSize: 14, color: colors.muted },
   total: { fontSize: 32, fontWeight: "700", color: colors.text },
