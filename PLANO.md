@@ -17,7 +17,7 @@ Versão mobile do [Carmelo](https://github.com/MFeijo96/Carmelo) (Home Financial
 
 | Tema | Decisão |
 | --- | --- |
-| Stack | Expo (React Native) + TypeScript, Expo Router |
+| Stack | Expo (React Native) + TypeScript, Expo Router. Decisão do responsável: app nativo, divergindo conscientemente do MRD/SAD do Carmelo (que previam PWA/híbrido e deixavam apps nativos fora do MVP web) |
 | Dados | Offline-first, SQLite local (`expo-sqlite`); sem backend no MVP |
 | Domínio | Módulos TypeScript puros e testados (normalização, classificação, agregação, avaliação), portados do backend Python |
 | Dinheiro | Inteiros em centavos; parser de `1.234,56` |
