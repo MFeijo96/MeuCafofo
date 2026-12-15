@@ -4,6 +4,9 @@
     "slug": "meucafofo",
     "scheme": "meucafofo",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -37,6 +40,20 @@
           "backgroundColor": "#FAF6F0"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9e362c8b-a46b-4cae-9497-88287961a1c8"
+      }
+    },
+    "owner": "mfeijo96",
+    "updates": {
+      "url": "https://u.expo.dev/9e362c8b-a46b-4cae-9497-88287961a1c8"
+    }
   }
 }
