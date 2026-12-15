@@ -1,0 +1,80 @@
+# MeuCafofo — Plano do MVP mobile
+
+Versão mobile do [Carmelo](https://github.com/MFeijo96/Carmelo) (Home Financial): app em pt-BR para entender os gastos mensais da casa.
+
+## 1. O que o Carmelo faz (base do MVP)
+
+- Despesas: data, descrição (1–120), valor em BRL (centavos inteiros, máx. R$ 999.999,99), forma de pagamento (`dinheiro`, `debito`, `credito`), recorrência (independente do pagamento), categoria ou "Automática".
+- Importação de CSV com relatório de linhas rejeitadas.
+- Classificação: regras determinísticas → histórico de correções da casa → (opcional) LLM. Confiança, motivo e flag de revisão.
+- Categorias editáveis (criar, renomear, mesclar); taxonomia brasileira (Moradia, Alimentação > Mercado/Restaurantes, Transporte, Saúde, Educação, Contas da casa, Lazer > Assinaturas/Entretenimento, Dívidas, Pets, Cuidados pessoais, Outros).
+- Dashboard mensal: total, por categoria, por pagamento, recorrentes, variação mês a mês.
+- Insights educativos em pt-BR, sem aconselhamento, com despesas de origem.
+- Exportar (CSV/JSON) e apagar dados; avaliação de acurácia (≥ 70% no dataset dourado).
+- Fora do escopo: login, Open Finance, convites/papéis.
+
+## 2. Decisões para o MVP mobile
+
+| Tema | Decisão |
+| --- | --- |
+| Stack | Expo (React Native) + TypeScript, Expo Router |
+| Dados | Offline-first, SQLite local (`expo-sqlite`); sem backend no MVP |
+| Domínio | Módulos TypeScript puros e testados (normalização, classificação, agregação, avaliação), portados do backend Python |
+| Dinheiro | Inteiros em centavos; parser de `1.234,56` |
+| Insights | Gerados localmente por templates determinísticos (sem LLM); provedor LLM opcional pós-MVP |
+| Import/Export | `expo-document-picker` + `expo-file-system` + `expo-sharing` |
+| Testes | Jest + jest-expo + React Native Testing Library |
+| CI | GitHub Actions: typecheck, lint, testes |
+
+## 3. Escopo do MVP
+
+**Dentro (P0):**
+1. Lançar despesa manual (validação, categoria ou Automática, recorrência).
+2. Lista de despesas por mês, com filtro e correção de categoria.
+3. Importar CSV (modelo documentado, erros por linha).
+4. Classificação determinística + aprendizado por correções + fila "Revisar".
+5. Categorias: criar, renomear, mesclar.
+6. Dashboard mensal (total, categorias, pagamento, recorrentes, variação).
+7. Insights mensais determinísticos com fontes.
+8. Exportar CSV/JSON e apagar todos os dados.
+9. Avaliação da classificação com dataset dourado (≥ 70%).
+
+**Depois (P1/P2):** detecção de recorrência, LLM opcional, sincronização/nuvem, login e casa compartilhada, notificações, widget.
+
+## 4. Arquitetura
+
+```
+app/                 telas (Expo Router): index (dashboard), despesas, nova, revisar, categorias, dados
+src/domain/          tipos, dinheiro, normalização, classificação, agregação, insights, avaliação
+src/data/            SQLite, migrações, repositórios
+src/ui/              componentes e tema
+tests/               unitários do domínio e de componentes
+data/                dataset dourado e CSV de exemplo
+```
+
+Regras: domínio sem dependência de React/Expo; repositórios atrás de interfaces (permite sincronização futura); toda aritmética em centavos.
+
+## 5. Fases
+
+1. **Fundação** — projeto Expo, TypeScript estrito, lint, Jest, CI; tema e navegação com abas.
+2. **Domínio** — dinheiro/datas, modelos, taxonomia semente, regras de classificação, agregação; testes.
+3. **Persistência** — SQLite, migrações, repositórios; seed de categorias.
+4. **Despesas** — formulário, lista mensal, correção de categoria e aprendizado.
+5. **Importação CSV** — seleção de arquivo, parser, relatório de erros.
+6. **Dashboard e insights** — gráficos simples, comparação mensal, textos com fontes.
+7. **Dados e avaliação** — exportar/apagar, avaliação com dataset dourado.
+8. **Acabamento** — acessibilidade, estados vazios/erro, ícone/splash, build de teste (EAS/APK).
+
+## 6. Critérios de aceite
+
+- Fluxo completo offline: lançar → classificar → corrigir → ver dashboard → exportar → apagar.
+- Importação reporta linhas válidas e rejeitadas com mensagem em português.
+- Acurácia ≥ 70% no dataset dourado, em teste automatizado.
+- Textos neutros, sem aconselhamento financeiro; aviso de dados fictícios/locais.
+- CI verde; funciona em Android e iOS (Expo Go).
+
+## 7. Riscos
+
+- Classificação sem LLM pode ter menor cobertura → mitigar com regras por palavra-chave e aprendizado local.
+- Variedade de CSVs → modelo oficial + mapeamento claro de erros.
+- Perda de dados ao desinstalar → exportação fácil; sincronização na pós-MVP.
