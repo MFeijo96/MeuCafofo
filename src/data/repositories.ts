@@ -3,6 +3,7 @@ import type { Correction } from "../domain/classification";
 import { normalizeText } from "../domain/text";
 import type { Category, ClassificationDecision, Expense, PaymentMethod } from "../domain/models";
 import type { Database } from "./database";
+import { newId as defaultNewId } from "./ids";
 import { HOUSEHOLD_ID, SCHEMA_VERSION } from "./migrations";
 
 export type NewExpense = Omit<Expense, "id" | "categoryId"> & { source?: "manual" | "csv" };
@@ -35,7 +36,7 @@ const EXPENSE_COLUMNS = COLUMNS.join(", ");
 export class Repositories {
   constructor(
     private readonly db: Database,
-    private readonly newId: () => string = () => globalThis.crypto.randomUUID(),
+    private readonly newId: () => string = defaultNewId,
     private readonly now: () => string = () => new Date().toISOString(),
   ) {}
 
