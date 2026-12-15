@@ -30,6 +30,7 @@ export type ClassificationSource =
   | "exact_correction"
   | "rule"
   | "household_frequency"
+  | "global_frequency"
   | "fallback_outros";
 
 export type ClassificationDecision = {

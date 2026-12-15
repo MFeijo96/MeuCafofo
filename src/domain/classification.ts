@@ -47,7 +47,16 @@ export type ClassificationInput = {
 export type ClassificationContext = {
   categories: readonly Category[];
   corrections: readonly Correction[];
+  // Correções de outras casas, identificadas pela chave canônica da categoria;
+  // só desempatam quando a frequência da própria casa empata.
+  globalCorrections?: readonly GlobalCorrection[];
   rules?: readonly CategoryRule[];
+};
+
+export type GlobalCorrection = {
+  description: string;
+  merchant: string | null;
+  categoryKey: string;
 };
 
 function decision(
@@ -113,21 +122,47 @@ export function classify(
   }
 
   const key = merchant || description;
+  const historyKey = (item: { description: string; merchant: string | null }) =>
+    normalizeText(item.merchant) || normalizeText(item.description);
   const counts = new Map<string, number>();
   for (const correction of usable) {
-    if ((normalizeText(correction.merchant) || normalizeText(correction.description)) === key) {
+    if (historyKey(correction) === key) {
       counts.set(correction.categoryId, (counts.get(correction.categoryId) ?? 0) + 1);
     }
   }
-  const highest = Math.max(0, ...counts.values());
-  const winners = [...counts].filter(([, count]) => count === highest && highest > 0);
+  const winners = topCounts(counts);
   if (winners.length === 1) {
     return decision(
-      winners[0][0],
+      winners[0],
       0.78,
       "Categoria baseada em correções anteriores desta casa.",
       "household_frequency",
     );
+  }
+
+  if (winners.length > 1) {
+    const byKey = new Map(
+      context.categories.filter((category) => active.has(category.id)).map((category) => [category.key, category.id]),
+    );
+    const tiedKeys = new Set(
+      winners.flatMap((id) => context.categories.filter((category) => category.id === id).map((category) => category.key)),
+    );
+    const globalCounts = new Map<string, number>();
+    for (const correction of context.globalCorrections ?? []) {
+      if (tiedKeys.has(correction.categoryKey) && historyKey(correction) === key) {
+        globalCounts.set(correction.categoryKey, (globalCounts.get(correction.categoryKey) ?? 0) + 1);
+      }
+    }
+    const globalWinners = topCounts(globalCounts);
+    const categoryId = globalWinners.length === 1 ? byKey.get(globalWinners[0]) : undefined;
+    if (categoryId) {
+      return decision(
+        categoryId,
+        0.7,
+        "Categoria escolhida pelo desempate de frequências de correção.",
+        "global_frequency",
+      );
+    }
   }
 
   return decision(
@@ -136,6 +171,12 @@ export function classify(
     "Não foi possível sugerir uma categoria; revise esta despesa.",
     "fallback_outros",
   );
+}
+
+// Chaves com a maior contagem (vazio se não houver contagens).
+function topCounts(counts: ReadonlyMap<string, number>): string[] {
+  const highest = Math.max(0, ...counts.values());
+  return highest > 0 ? [...counts].filter(([, count]) => count === highest).map(([id]) => id) : [];
 }
 
 // Vence o termo mais longo; empate entre categorias distintas é ambíguo.

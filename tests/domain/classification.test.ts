@@ -66,6 +66,29 @@ describe("classificação", () => {
     expect(result).toMatchObject({ categoryId: "category-pets", source: "household_frequency" });
   });
 
+  it("desempata a frequência da casa pela frequência global", () => {
+    const history = [
+      correction({ description: "A", merchant: "Loja", categoryId: "category-pets" }),
+      correction({ description: "B", merchant: "Loja", categoryId: "category-lazer" }),
+    ];
+    const globalCorrections = [
+      { description: "x", merchant: "LOJA", categoryKey: "lazer" },
+      { description: "y", merchant: "loja", categoryKey: "lazer" },
+      { description: "z", merchant: "Loja", categoryKey: "pets" },
+      { description: "w", merchant: "Outra", categoryKey: "pets" },
+    ];
+    const result = classify(
+      { description: "Algo", merchant: "Loja" },
+      { categories, corrections: history, globalCorrections },
+    );
+    expect(result).toMatchObject({
+      categoryId: "category-lazer",
+      confidence: 0.7,
+      source: "global_frequency",
+      reviewRequired: false,
+    });
+  });
+
   it("cai em Outros com revisão quando nada se aplica ou há empate", () => {
     const history = [
       correction({ description: "A", merchant: "Loja", categoryId: "category-pets" }),
