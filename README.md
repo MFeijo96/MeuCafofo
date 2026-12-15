@@ -2,7 +2,7 @@
 
 Versão mobile do [Carmelo](https://github.com/MFeijo96/Carmelo): app em português para entender os gastos mensais da casa. Um único código-fonte (Expo/React Native + TypeScript) para iOS e Android.
 
-Status: fases 1–4 e 6 concluídas (fundação, domínio, SQLite, despesas, resumo e insights). Importação de CSV adiada. Veja o [plano do MVP](PLANO.md).
+Status: fases 1–4, 6 e 7 concluídas (fundação, domínio, SQLite, despesas, resumo, insights, categorias, exportação e exclusão de dados). Importação de CSV adiada. Veja o [plano do MVP](PLANO.md).
 
 ## Desenvolvimento
 

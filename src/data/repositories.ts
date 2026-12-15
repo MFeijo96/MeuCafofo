@@ -1,4 +1,6 @@
+import { FALLBACK_CATEGORY_ID } from "../domain/categories";
 import type { Correction } from "../domain/classification";
+import { normalizeText } from "../domain/text";
 import type { Category, ClassificationDecision, Expense, PaymentMethod } from "../domain/models";
 import type { Database } from "./database";
 import { HOUSEHOLD_ID, SCHEMA_VERSION } from "./migrations";
@@ -174,11 +176,95 @@ export class Repositories {
     }));
   }
 
+  async addCategory(label: string): Promise<Category> {
+    const clean = this.cleanLabel(label);
+    const timestamp = this.now();
+    const id = `category-custom-${this.newId()}`;
+    const key = `custom-${id.slice(-8)}`;
+    await this.db.transaction(async () => {
+      await this.assertLabelAvailable(clean);
+      const last = await this.db.first<{ position: number | null }>(
+        "SELECT MAX(position) AS position FROM categories WHERE household_id = ?",
+        [HOUSEHOLD_ID],
+      );
+      await this.db.run(
+        `INSERT INTO categories
+          (id, household_id, canonical_key, label, is_active, position, schema_version, created_at, updated_at)
+         VALUES (?, ?, ?, ?, 1, ?, ?, ?, ?)`,
+        [id, HOUSEHOLD_ID, key, clean, (last?.position ?? -1) + 1, SCHEMA_VERSION, timestamp, timestamp],
+      );
+    });
+    return { id, key, label: clean, isActive: true };
+  }
+
+  async renameCategory(categoryId: string, label: string): Promise<void> {
+    const clean = this.cleanLabel(label);
+    await this.db.transaction(async () => {
+      await this.assertLabelAvailable(clean, categoryId);
+      await this.db.run("UPDATE categories SET label = ?, updated_at = ? WHERE id = ? AND household_id = ?", [
+        clean,
+        this.now(),
+        categoryId,
+        HOUSEHOLD_ID,
+      ]);
+    });
+  }
+
+  // Move despesas e decisões para a categoria de destino e desativa a de origem.
+  async mergeCategories(sourceId: string, targetId: string): Promise<void> {
+    if (sourceId === targetId) {
+      throw new Error("Escolha duas categorias diferentes.");
+    }
+    if (sourceId === FALLBACK_CATEGORY_ID) {
+      throw new Error("A categoria Outros não pode ser mesclada em outra.");
+    }
+    const timestamp = this.now();
+    await this.db.transaction(async () => {
+      const source = await this.db.first("SELECT id FROM categories WHERE id = ? AND household_id = ?", [
+        sourceId,
+        HOUSEHOLD_ID,
+      ]);
+      const target = await this.db.first<{ is_active: number }>(
+        "SELECT is_active FROM categories WHERE id = ? AND household_id = ?",
+        [targetId, HOUSEHOLD_ID],
+      );
+      if (!source || !target || target.is_active !== 1) {
+        throw new Error("Categoria não encontrada ou inativa.");
+      }
+      await this.db.run("UPDATE expenses SET category_id = ?, updated_at = ? WHERE category_id = ?", [
+        targetId,
+        timestamp,
+        sourceId,
+      ]);
+      await this.db.run("UPDATE classification_decisions SET category_id = ? WHERE category_id = ?", [
+        targetId,
+        sourceId,
+      ]);
+      await this.db.run("UPDATE categories SET is_active = 0, updated_at = ? WHERE id = ?", [timestamp, sourceId]);
+    });
+  }
+
   async deleteAllData(): Promise<void> {
     await this.db.transaction(async () => {
       await this.db.run("DELETE FROM classification_decisions WHERE household_id = ?", [HOUSEHOLD_ID]);
       await this.db.run("DELETE FROM expenses WHERE household_id = ?", [HOUSEHOLD_ID]);
     });
+  }
+
+  private cleanLabel(label: string): string {
+    const clean = label.trim().replace(/\s+/g, " ");
+    if (clean.length === 0 || clean.length > 40) {
+      throw new Error("O nome da categoria deve ter de 1 a 40 caracteres.");
+    }
+    return clean;
+  }
+
+  private async assertLabelAvailable(label: string, exceptId?: string): Promise<void> {
+    const wanted = normalizeText(label);
+    const categories = await this.listCategories();
+    if (categories.some((c) => c.isActive && c.id !== exceptId && normalizeText(c.label) === wanted)) {
+      throw new Error("Já existe uma categoria com esse nome.");
+    }
   }
 
   private async insertDecision(
