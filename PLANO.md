@@ -62,7 +62,7 @@ Regras: domínio sem dependência de React/Expo; repositórios atrás de interfa
 2. **Domínio** — dinheiro/datas, modelos, taxonomia semente, regras de classificação, agregação; testes.
 3. **Persistência** — SQLite, migrações, repositórios; seed de categorias.
 4. **Despesas** — formulário, lista mensal, correção de categoria e aprendizado.
-5. **Importação CSV** — seleção de arquivo, parser, relatório de erros.
+5. **Importação CSV** — *adiada por decisão do usuário (fora do MVP atual)*.
 6. **Dashboard e insights** — gráficos simples, comparação mensal, textos com fontes.
 7. **Dados e avaliação** — exportar/apagar, avaliação com dataset dourado.
 8. **Acabamento** — acessibilidade, estados vazios/erro, ícone/splash, build de teste (EAS/APK).
