@@ -1,10 +1,5 @@
-import { PlaceholderScreen } from "../../ui/PlaceholderScreen";
+import { ExpenseList } from "../../ui/ExpenseList";
 
 export default function Despesas() {
-  return (
-    <PlaceholderScreen
-      title="Despesas"
-      description="Lista de despesas do mês, com filtro e correção de categoria."
-    />
-  );
+  return <ExpenseList emptyText="Nenhuma despesa neste mês. Use a aba Nova para registrar." />;
 }
